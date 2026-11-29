@@ -1,0 +1,5 @@
+EIFGENs/
+*.melted
+*.epr
+*.log
+Clib/*.o

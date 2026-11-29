@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<system xmlns="http://www.eiffel.com/developers/xml/configuration-1-22-0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.eiffel.com/developers/xml/configuration-1-22-0 http://www.eiffel.com/developers/xml/configuration-1-22-0.xsd" name="simple_video" uuid="542E5898-9C7D-4291-BDFD-59F175030F48" library_target="simple_video">
+	<description>Video frames for Eiffel: open a video file, read or seek its pictures as BGRA pixels (Media Foundation, AVFoundation, FFmpeg), and a SCOOP feed that decodes ahead on its own processor and hands a window the picture for any time</description>
+	<target name="simple_video">
+		<root all_classes="true"/>
+		<file_rule>
+			<exclude>/EIFGENs$</exclude>
+			<exclude>/\.git$</exclude>
+			<exclude>/\.svn$</exclude>
+			<exclude>/testing$</exclude>
+		</file_rule>
+		<option warning="warning" syntax="provisional" manifest_array_type="mismatch_warning">
+			<assertions precondition="true" postcondition="true" check="true" invariant="true" loop="true" supplier_precondition="true"/>
+		</option>
+		<setting name="console_application" value="true"/>
+		<setting name="dead_code_removal" value="feature"/>
+		<capability>
+			<concurrency support="scoop" use="scoop"/>
+			<void_safety support="all" use="all"/>
+		</capability>
+		<external_include location="$(SIMPLE_EIFFEL)/simple_video/Clib">
+			<description>The C interface and its three platform decoders</description>
+		</external_include>
+		<external_library location="mfplat.lib">
+			<condition>
+				<platform value="windows"/>
+			</condition>
+		</external_library>
+		<external_library location="mfreadwrite.lib">
+			<condition>
+				<platform value="windows"/>
+			</condition>
+		</external_library>
+		<external_library location="mfuuid.lib">
+			<condition>
+				<platform value="windows"/>
+			</condition>
+		</external_library>
+		<external_library location="ole32.lib">
+			<condition>
+				<platform value="windows"/>
+			</condition>
+		</external_library>
+		<!-- AVFoundation (macOS): make -C Clib builds the object -->
+		<external_object location="$(SIMPLE_EIFFEL)/simple_video/Clib/video_mac.o">
+			<condition>
+				<platform value="macintosh"/>
+			</condition>
+		</external_object>
+		<external_linker_flag value="-framework AVFoundation -framework CoreMedia -framework CoreVideo -framework Foundation">
+			<condition>
+				<platform value="macintosh"/>
+			</condition>
+		</external_linker_flag>
+		<external_linker_flag value="-lavformat -lavcodec -lswscale -lavutil">
+			<condition>
+				<platform value="unix"/>
+			</condition>
+		</external_linker_flag>
+		<library name="base" location="$ISE_LIBRARY/library/base/base.ecf"/>
+		<cluster name="src" location="./src/" recursive="true"/>
+	</target>
+	<target name="simple_video_tests" extends="simple_video">
+		<root class="TEST_APP" feature="make"/>
+		<file_rule>
+			<exclude>/EIFGENs$</exclude>
+			<exclude>/\.git$</exclude>
+			<exclude>/\.svn$</exclude>
+		</file_rule>
+		<option warning="warning" syntax="provisional" manifest_array_type="mismatch_warning">
+			<assertions precondition="true" postcondition="true" check="true" invariant="true" loop="true" supplier_precondition="true"/>
+		</option>
+		<library name="simple_testing" location="$SIMPLE_EIFFEL/simple_testing/simple_testing.ecf"/>
+		<cluster name="testing" location="./testing/" recursive="true"/>
+	</target>
+</system>

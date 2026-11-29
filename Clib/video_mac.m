@@ -4,7 +4,8 @@
    cannot seek, so a seek makes a new one whose time range starts at the target, less a second,
    so decoding starts at or before the target as on the other platforms. Times are the asset's
    presentation times (AVFoundation applies an MP4 edit list), so a video track that starts after
-   its sound keeps that gap, as on Windows and Linux.
+   its sound keeps that gap, as on Windows and Linux. The reader fills such a gap with a picture
+   of its own, which svid_read skips.
 
    Build: make -C Clib (ARC). Copyright (c) 2026 Larry Rix - MIT License */
 
@@ -22,6 +23,7 @@
 @property int width;
 @property int height;
 @property CMTime first;
+@property CMTime lead;
 @end
 
 @implementation SVIDReader
@@ -75,6 +77,14 @@ void* svid_open(const void* l_path, int* l_w, int* l_h, double* l_duration, doub
         *l_fps = l_r.track.nominalFrameRate;
         *l_duration = CMTimeGetSeconds(l_r.asset.duration);
         l_r.first = kCMTimeZero;
+        /* The length of the edit list's leading empty edits (a video track that starts 0.1 s
+           after its sound). The reader's times are on the asset's clock already, but it fills
+           that gap with a picture of its own at the gap's start; svid_read drops it. */
+        l_r.lead = kCMTimeZero;
+        for (AVAssetTrackSegment* l_segment in l_r.track.segments) {
+            if (!l_segment.empty) break;
+            l_r.lead = CMTimeAdd(l_r.lead, l_segment.timeMapping.target.duration);
+        }
 #pragma clang diagnostic pop
         l_r.width = (int)l_size.width;
         l_r.height = (int)l_size.height;
@@ -100,8 +110,8 @@ int svid_read(void* l_handle, unsigned char* l_out, double* l_seconds) {
                 return (l_r.reader.status == AVAssetReaderStatusCompleted) ? 0 : -1;
             }
             l_image = CMSampleBufferGetImageBuffer(l_sample);
-            if (l_image) break;
-            CFRelease(l_sample);   /* a sample with no picture (a marker): skip it */
+            if (l_image && CMTIME_COMPARE_INLINE(CMSampleBufferGetPresentationTimeStamp(l_sample), >=, l_r.lead)) break;
+            CFRelease(l_sample);   /* a sample with no picture (a marker), or the reader's filler for a leading empty edit: skip it */
         }
         l_time = CMSampleBufferGetPresentationTimeStamp(l_sample);
         if (CVPixelBufferLockBaseAddress(l_image, kCVPixelBufferLock_ReadOnly) == kCVReturnSuccess) {
